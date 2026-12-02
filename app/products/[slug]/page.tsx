@@ -177,30 +177,30 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
       />
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="max-w-[1520px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
         {/* Breadcrumbs */}
         <nav
           aria-label="Breadcrumb"
-          className="text-xs text-muted-foreground mb-6 flex items-center gap-1.5 flex-wrap"
+          className="text-xs text-[#747a70] mb-5 flex items-center gap-1.5 flex-wrap"
         >
-          <Link href="/" className="hover:text-foreground">Home</Link>
+          <Link href="/" className="hover:text-[#222522]">Home</Link>
           <span>/</span>
-          <Link href={`/products?region=${productRegion}`} className="hover:text-foreground">
-            {productRegion === "UK" ? "🇬🇧 UK Products" : "🇺🇸 USA Products"}
+          <Link href={`/products?region=${productRegion}`} className="hover:text-[#222522]">
+            {productRegion === "UK" ? "🇬🇧 UK Store" : "🇺🇸 US Store"}
           </Link>
           {product.category && (
             <>
               <span>/</span>
               <Link
                 href={`/category/${product.category.slug}`}
-                className="hover:text-foreground"
+                className="hover:text-[#222522]"
               >
                 {product.category.name}
               </Link>
             </>
           )}
           <span>/</span>
-          <span className="text-foreground font-semibold truncate max-w-xs">{product.name}</span>
+          <span className="text-[#d80f1e] font-semibold truncate max-w-xs">{product.name}</span>
         </nav>
 
         <ProductDetailView product={product} relatedProducts={relatedProducts} />

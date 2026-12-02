@@ -73,7 +73,7 @@ export default async function CategoryPage({ params, searchParams }: CategoryPag
   }
 
   const page = Number(searchParams.page) || 1;
-  const limit = 16;
+  const limit = 20;
 
   const cookieStore = cookies();
   const regionCookie = cookieStore.get("clickcart_region")?.value;
@@ -122,32 +122,30 @@ export default async function CategoryPage({ params, searchParams }: CategoryPag
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
       />
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-        {/* Breadcrumb */}
-        <nav aria-label="Breadcrumb" className="text-xs text-muted-foreground flex items-center gap-1.5">
-          <Link href="/" className="hover:text-foreground">Home</Link>
+      <div className="max-w-[1520px] mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+        <nav aria-label="Breadcrumb" className="text-xs text-[#747a70] flex items-center gap-1.5">
+          <Link href="/" className="hover:text-[#222522]">Home</Link>
           <span>/</span>
-          <Link href="/products" className="hover:text-foreground">Products</Link>
+          <Link href="/products" className="hover:text-[#222522]">Products</Link>
           <span>/</span>
-          <span className="text-foreground font-semibold">{category.name}</span>
+          <span className="text-[#d80f1e] font-semibold">{category.name}</span>
         </nav>
 
-        {/* Category Header */}
-        <section className="rounded-2xl border border-border bg-card p-6 sm:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+        <section className="rounded-xl bg-white p-6 sm:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
           <div className="space-y-2 max-w-2xl">
-            <h1 className="text-2xl sm:text-3xl font-black text-foreground">
+            <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#222522] tracking-tight">
               {category.name}
             </h1>
             {category.description && (
-              <p className="text-sm text-muted-foreground">{category.description}</p>
+              <p className="text-sm text-[#747a70]">{category.description}</p>
             )}
-            <p className="text-xs text-muted-foreground pt-1">
+            <p className="text-xs text-[#747a70] pt-1">
               Showing {products.length} of {total} {activeRegion} products
             </p>
           </div>
 
           {category.image && (
-            <div className="relative w-full md:w-56 aspect-[16/9] rounded-xl overflow-hidden bg-muted shrink-0 border border-border">
+            <div className="relative w-full md:w-56 aspect-[16/9] rounded-lg overflow-hidden bg-[#f0f1f1] shrink-0">
               <Image
                 src={category.image}
                 alt={`${category.name} products collection at ClickCart`}
@@ -160,38 +158,43 @@ export default async function CategoryPage({ params, searchParams }: CategoryPag
           )}
         </section>
 
-        {/* Products Grid */}
-        <section aria-labelledby="category-products-heading" className="space-y-6">
-          <h2 id="category-products-heading" className="text-lg font-bold text-foreground">
-            {activeRegion === "UK" ? "🇬🇧 UK" : "🇺🇸 USA"} {category.name} Catalog
+        <section
+          aria-labelledby="category-products-heading"
+          className="rounded-xl bg-white p-5 sm:p-7 space-y-6"
+        >
+          <h2
+            id="category-products-heading"
+            className="font-display text-lg font-extrabold text-[#222522]"
+          >
+            {activeRegion === "UK" ? "🇬🇧 UK" : "🇺🇸 USA"} {category.name}
           </h2>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-x-4 gap-y-8">
             {products.map((product, idx) => (
               <ProductCard key={product.id} product={product} priority={idx < 2} />
             ))}
           </div>
 
           {totalPages > 1 && (
-            <div className="pt-6 flex items-center justify-center gap-2">
+            <div className="pt-6 border-t border-[#e3e5e1] flex items-center justify-center gap-2">
               <Link
                 href={`/category/${category.slug}?page=${Math.max(1, currentPage - 1)}`}
                 aria-disabled={currentPage <= 1}
-                className={`h-9 px-3 rounded-lg border border-border flex items-center gap-1 text-xs font-medium ${
-                  currentPage <= 1 ? "pointer-events-none opacity-40 bg-muted" : "hover:bg-muted"
+                className={`h-9 px-3.5 rounded-full border border-[#cbd0c8] bg-white flex items-center gap-1 text-xs font-semibold ${
+                  currentPage <= 1 ? "pointer-events-none opacity-40" : "hover:bg-[#f5f6f5]"
                 }`}
               >
                 <ChevronLeft className="h-4 w-4" />
                 <span>Previous</span>
               </Link>
-              <span className="text-xs text-muted-foreground px-2">
+              <span className="text-xs text-[#747a70] px-2">
                 Page {currentPage} of {totalPages}
               </span>
               <Link
                 href={`/category/${category.slug}?page=${Math.min(totalPages, currentPage + 1)}`}
                 aria-disabled={currentPage >= totalPages}
-                className={`h-9 px-3 rounded-lg border border-border flex items-center gap-1 text-xs font-medium ${
-                  currentPage >= totalPages ? "pointer-events-none opacity-40 bg-muted" : "hover:bg-muted"
+                className={`h-9 px-3.5 rounded-full border border-[#cbd0c8] bg-white flex items-center gap-1 text-xs font-semibold ${
+                  currentPage >= totalPages ? "pointer-events-none opacity-40" : "hover:bg-[#f5f6f5]"
                 }`}
               >
                 <span>Next</span>

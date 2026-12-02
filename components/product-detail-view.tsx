@@ -14,7 +14,6 @@ import {
   RotateCcw,
   Plus,
   Minus,
-  Check,
   Send,
   Zap,
 } from "lucide-react";
@@ -23,7 +22,6 @@ import { useCartStore } from "@/stores/cart-store";
 import { useWishlistStore } from "@/stores/wishlist-store";
 import { useCurrencyStore } from "@/stores/currency-store";
 import { formatMoney } from "@/lib/currency";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ProductCard } from "@/components/product-card";
 import { toast } from "sonner";
@@ -36,7 +34,8 @@ interface ProductDetailViewProps {
 export function ProductDetailView({ product, relatedProducts }: ProductDetailViewProps) {
   const router = useRouter();
   const { data: session } = useSession();
-  const { addItem } = useCartStore();
+  const addItem = useCartStore((s) => s.addItem);
+  const openDrawer = useCartStore((s) => s.openDrawer);
   const { toggleItem, isInWishlist } = useWishlistStore();
   const { currency } = useCurrencyStore();
 
@@ -44,23 +43,22 @@ export function ProductDetailView({ product, relatedProducts }: ProductDetailVie
   const [quantity, setQuantity] = React.useState(1);
   const [activeTab, setActiveTab] = React.useState<"description" | "specs" | "reviews">("description");
 
-  // Review submission state
   const [reviewRating, setReviewRating] = React.useState(5);
   const [reviewComment, setReviewComment] = React.useState("");
   const [isSubmittingReview, setIsSubmittingReview] = React.useState(false);
   const [localReviews, setLocalReviews] = React.useState<any[]>([
     {
       id: "rev-1",
-      userName: "Farhan Ahmed",
+      userName: "Emily Carter",
       rating: 5,
-      comment: "Outstanding build quality and exceeded my expectations! Arrived in Karachi within 48 hours via COD.",
+      comment: "Great quality and arrived right on schedule. Very easy checkout!",
       date: "Nov 12, 2026",
     },
     {
       id: "rev-2",
-      userName: "Zainab Malik",
+      userName: "Oliver Bennett",
       rating: 4,
-      comment: "Very genuine product. Packaging was securely padded. Will definitely buy again from ClickCart.",
+      comment: "Exactly as pictured, well packaged and solid value for the price.",
       date: "Nov 05, 2026",
     },
   ]);
@@ -85,12 +83,28 @@ export function ProductDetailView({ product, relatedProducts }: ProductDetailVie
       },
       quantity
     );
-    toast.success(`Added ${quantity} × ${product.name.slice(0, 30)} to cart!`);
+    toast.success(`Added ${quantity} × ${product.name.slice(0, 30)} to cart`, {
+      action: {
+        label: "View Cart",
+        onClick: () => openDrawer(),
+      },
+    });
   };
 
   const handleBuyNow = () => {
-    handleAddToCart();
-    router.push("/cart");
+    addItem(
+      {
+        id: product.id,
+        name: product.name,
+        slug: product.slug,
+        price: product.price,
+        salePrice: product.salePrice,
+        images: product.images,
+        stock: product.stock,
+      },
+      quantity
+    );
+    router.push("/checkout");
   };
 
   const handleReviewSubmit = (e: React.FormEvent) => {
@@ -125,21 +139,20 @@ export function ProductDetailView({ product, relatedProducts }: ProductDetailVie
   };
 
   return (
-    <div className="space-y-16">
-      {/* Top Product Hero: Gallery + Purchase Actions */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
+    <div className="space-y-8">
+      {/* Main Product Card Panel */}
+      <div className="rounded-xl bg-white p-5 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
         {/* Images Gallery */}
         <div className="lg:col-span-7 flex flex-col-reverse sm:flex-row gap-4">
-          {/* Thumbnails */}
           <div className="flex sm:flex-col gap-3 overflow-x-auto sm:overflow-visible shrink-0 pb-2 sm:pb-0">
             {product.images.map((img, idx) => (
               <button
                 key={idx}
                 onClick={() => setSelectedImage(idx)}
-                className={`relative h-16 w-16 sm:h-20 sm:w-20 rounded-xl overflow-hidden border-2 transition-all ${
+                className={`relative h-16 w-16 sm:h-20 sm:w-20 rounded-lg overflow-hidden border-2 transition-all ${
                   selectedImage === idx
-                    ? "border-indigo-600 ring-2 ring-indigo-600/30"
-                    : "border-border hover:border-muted-foreground/50 opacity-70 hover:opacity-100"
+                    ? "border-[#d80f1e]"
+                    : "border-[#e3e5e1] opacity-75 hover:opacity-100"
                 }`}
               >
                 <Image
@@ -155,8 +168,7 @@ export function ProductDetailView({ product, relatedProducts }: ProductDetailVie
             ))}
           </div>
 
-          {/* Main Selected Image */}
-          <div className="relative flex-1 aspect-square rounded-2xl overflow-hidden border border-border bg-muted/30">
+          <div className="relative flex-1 aspect-square rounded-xl overflow-hidden bg-[#f9faf8]">
             <Image
               src={product.images[selectedImage] || product.images[0]}
               alt={product.name || "ClickCart product"}
@@ -168,40 +180,30 @@ export function ProductDetailView({ product, relatedProducts }: ProductDetailVie
               className="object-cover object-center"
             />
             {hasDiscount && (
-              <div className="absolute top-4 left-4 z-10">
-                <Badge variant="destructive" className="text-xs font-bold px-3 py-1">
-                  Save {discountPercent}%
-                </Badge>
-              </div>
-            )}
-            {product.isFlashDeal && (
-              <div className="absolute top-4 right-4 z-10">
-                <Badge className="bg-amber-500 text-white font-bold text-xs flex items-center gap-1 shadow-md">
-                  <Zap className="h-3 w-3 fill-white" /> FLASH DEAL
-                </Badge>
-              </div>
+              <span className="absolute top-4 left-4 z-10 rounded bg-white px-2.5 py-1 text-xs font-bold text-[#d80f1e] shadow-sm">
+                {discountPercent}% off
+              </span>
             )}
           </div>
         </div>
 
         {/* Product Details & Buy Box */}
-        <div className="lg:col-span-5 space-y-6">
+        <div className="lg:col-span-5 space-y-5">
           <div>
-            <div className="flex items-center justify-between text-xs text-muted-foreground mb-1.5">
+            <div className="flex items-center justify-between text-xs text-[#747a70] mb-1.5">
               <Link
                 href={product.category?.slug ? `/category/${product.category.slug}` : "/products"}
-                className="font-semibold text-indigo-600 dark:text-indigo-400 hover:underline"
+                className="font-bold uppercase tracking-wider text-[#d80f1e] hover:underline"
               >
                 {product.category?.name}
               </Link>
               <span className="font-mono text-[11px]">SKU: {product.sku}</span>
             </div>
 
-            <h1 className="text-2xl sm:text-3xl font-black text-foreground tracking-tight leading-snug">
+            <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#222522] tracking-tight leading-snug">
               {product.name}
             </h1>
 
-            {/* Ratings Bar */}
             <div className="mt-3 flex items-center gap-3">
               <div className="flex items-center text-amber-500">
                 {Array.from({ length: 5 }).map((_, i) => (
@@ -210,68 +212,61 @@ export function ProductDetailView({ product, relatedProducts }: ProductDetailVie
                     className={`h-4 w-4 ${
                       i < Math.floor(product.rating)
                         ? "fill-amber-500 text-amber-500"
-                        : "text-muted-foreground/30"
+                        : "text-[#e3e5e1]"
                     }`}
                   />
                 ))}
-                <span className="ml-1.5 font-bold text-sm text-foreground">{product.rating}</span>
+                <span className="ml-1.5 font-bold text-sm text-[#222522]">{product.rating}</span>
               </div>
-              <span className="text-xs text-muted-foreground">({product.reviewCount} customer reviews)</span>
-              <span className="text-muted-foreground">•</span>
-              <span className="text-xs text-emerald-600 font-semibold flex items-center gap-1">
-                <Check className="h-3.5 w-3.5" /> Verified Authenticity
-              </span>
+              <span className="text-xs text-[#747a70]">({product.reviewCount} reviews)</span>
             </div>
           </div>
 
-          {/* Pricing Box */}
-          <div className="rounded-2xl border border-border bg-card p-5 space-y-2">
+          <div className="rounded-xl border border-[#e3e5e1] bg-[#f9faf8] p-5 space-y-2">
             <div className="flex items-baseline gap-3">
-              <span className="text-3xl font-black text-indigo-600 dark:text-indigo-400">
+              <span className="text-3xl font-extrabold text-[#222522]">
                 {formatMoney(displayPrice, currency)}
               </span>
               {hasDiscount && (
-                <span className="text-base text-muted-foreground line-through">
+                <s className="text-base text-[#858982]">
                   {formatMoney(product.price, currency)}
-                </span>
+                </s>
               )}
             </div>
             {hasDiscount && (
-              <p className="text-xs text-emerald-600 dark:text-emerald-400 font-medium">
-                You save {formatMoney(product.price - product.salePrice!, currency)} ({discountPercent}% off retail)
+              <p className="text-xs text-[#d80f1e] font-bold">
+                You save {formatMoney(product.price - product.salePrice!, currency)} ({discountPercent}% off)
               </p>
             )}
 
-            {/* Stock status */}
-            <div className="pt-2">
+            <div className="pt-1">
               {product.stock > 5 ? (
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-600">
-                  <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                  In Stock ({product.stock} units ready to ship)
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
+                  <span className="h-2 w-2 rounded-full bg-emerald-600" />
+                  In stock ({product.stock} ready to ship)
                 </span>
               ) : product.stock > 0 ? (
                 <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-600">
                   <span className="h-2 w-2 rounded-full bg-amber-500 animate-ping" />
-                  Hurry! Only {product.stock} left in stock
+                  Only {product.stock} left in stock
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-red-600">
-                  <span className="h-2 w-2 rounded-full bg-red-500" />
-                  Currently Out of Stock
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#d80f1e]">
+                  <span className="h-2 w-2 rounded-full bg-[#d80f1e]" />
+                  Out of Stock
                 </span>
               )}
             </div>
           </div>
 
-          {/* Quantity & CTA buttons */}
-          <div className="space-y-4">
+          <div className="space-y-3">
             <div className="flex items-center gap-4">
-              <span className="text-xs font-semibold text-muted-foreground">Quantity:</span>
-              <div className="flex items-center rounded-lg border border-border bg-background">
+              <span className="text-sm font-medium text-[#747a70]">Quantity</span>
+              <div className="flex items-center rounded-full border border-[#cbd0c8] bg-white">
                 <button
                   onClick={() => setQuantity(Math.max(1, quantity - 1))}
                   disabled={quantity <= 1}
-                  className="p-2 hover:bg-muted disabled:opacity-30 transition-colors"
+                  className="p-2.5 hover:bg-[#f5f6f5] disabled:opacity-30 transition-colors rounded-l-full"
                   aria-label="Decrease quantity"
                 >
                   <Minus className="h-4 w-4" />
@@ -280,7 +275,7 @@ export function ProductDetailView({ product, relatedProducts }: ProductDetailVie
                 <button
                   onClick={() => setQuantity(Math.min(product.stock, quantity + 1))}
                   disabled={quantity >= product.stock}
-                  className="p-2 hover:bg-muted disabled:opacity-30 transition-colors"
+                  className="p-2.5 hover:bg-[#f5f6f5] disabled:opacity-30 transition-colors rounded-r-full"
                   aria-label="Increase quantity"
                 >
                   <Plus className="h-4 w-4" />
@@ -293,10 +288,10 @@ export function ProductDetailView({ product, relatedProducts }: ProductDetailVie
                 onClick={handleAddToCart}
                 disabled={product.stock === 0}
                 size="lg"
-                className="flex-1 gap-2 font-bold"
+                className="flex-1 gap-2"
               >
-                <ShoppingBag className="h-5 w-5" />
-                <span>Add to Cart</span>
+                <ShoppingBag className="h-4 w-4" />
+                <span>Add to cart</span>
               </Button>
 
               <Button
@@ -306,166 +301,156 @@ export function ProductDetailView({ product, relatedProducts }: ProductDetailVie
                 }}
                 variant="outline"
                 size="lg"
-                className={`px-4 ${isFavorited ? "text-red-500 border-red-200" : ""}`}
+                className={`px-4 ${isFavorited ? "text-[#e60012] border-[#e60012]" : ""}`}
                 aria-label="Toggle wishlist"
               >
-                <Heart className={`h-5 w-5 ${isFavorited ? "fill-red-500" : ""}`} />
+                <Heart className={`h-5 w-5 ${isFavorited ? "fill-[#e60012]" : ""}`} />
               </Button>
             </div>
 
             <Button
               onClick={handleBuyNow}
               disabled={product.stock === 0}
-              variant="secondary"
               size="lg"
-              className="w-full font-bold bg-amber-500 hover:bg-amber-600 text-white"
+              className="w-full gap-2 bg-[#222522] hover:bg-[#111] text-white"
             >
-              Buy Now with Cash on Delivery
+              <Zap className="h-4 w-4" />
+              <span>Buy now — Express checkout</span>
             </Button>
           </div>
 
-          {/* Value Badges */}
-          <div className="grid grid-cols-3 gap-2 pt-4 border-t border-border text-center text-[11px] text-muted-foreground">
-            <div className="flex flex-col items-center gap-1 p-2 rounded-xl bg-muted/40">
-              <Truck className="h-4 w-4 text-indigo-600" />
-              <span>Fast COD Delivery</span>
+          <div className="grid grid-cols-3 gap-2.5 pt-2 text-center text-xs">
+            <div className="flex flex-col items-center gap-1 p-3 rounded-lg bg-[#f5f6f5]">
+              <Truck className="h-4 w-4 text-[#e60012]" />
+              <span className="font-semibold text-[#222522]">Fast Shipping</span>
             </div>
-            <div className="flex flex-col items-center gap-1 p-2 rounded-xl bg-muted/40">
-              <ShieldCheck className="h-4 w-4 text-indigo-600" />
-              <span>100% Genuine</span>
+            <div className="flex flex-col items-center gap-1 p-3 rounded-lg bg-[#f5f6f5]">
+              <ShieldCheck className="h-4 w-4 text-[#e60012]" />
+              <span className="font-semibold text-[#222522]">Card &amp; PayPal</span>
             </div>
-            <div className="flex flex-col items-center gap-1 p-2 rounded-xl bg-muted/40">
-              <RotateCcw className="h-4 w-4 text-indigo-600" />
-              <span>7-Day Return</span>
+            <div className="flex flex-col items-center gap-1 p-3 rounded-lg bg-[#f5f6f5]">
+              <RotateCcw className="h-4 w-4 text-[#e60012]" />
+              <span className="font-semibold text-[#222522]">30-Day Return</span>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Tabs: Description, Specs, Reviews */}
-      <div className="border-t border-border pt-10">
-        <div className="flex border-b border-border gap-8">
+      {/* Tabs Panel */}
+      <div className="rounded-xl bg-white p-6 sm:p-8">
+        <div className="flex border-b border-[#e3e5e1] gap-6">
           <button
             onClick={() => setActiveTab("description")}
             className={`pb-3 text-sm font-bold border-b-2 transition-all ${
               activeTab === "description"
-                ? "border-indigo-600 text-indigo-600"
-                : "border-transparent text-muted-foreground hover:text-foreground"
+                ? "border-[#d80f1e] text-[#d80f1e]"
+                : "border-transparent text-[#747a70] hover:text-[#222522]"
             }`}
           >
-            Product Overview
+            Overview
           </button>
           <button
             onClick={() => setActiveTab("specs")}
             className={`pb-3 text-sm font-bold border-b-2 transition-all ${
               activeTab === "specs"
-                ? "border-indigo-600 text-indigo-600"
-                : "border-transparent text-muted-foreground hover:text-foreground"
+                ? "border-[#d80f1e] text-[#d80f1e]"
+                : "border-transparent text-[#747a70] hover:text-[#222522]"
             }`}
           >
-            Specifications & Terms
+            Specifications
           </button>
           <button
             onClick={() => setActiveTab("reviews")}
             className={`pb-3 text-sm font-bold border-b-2 transition-all ${
               activeTab === "reviews"
-                ? "border-indigo-600 text-indigo-600"
-                : "border-transparent text-muted-foreground hover:text-foreground"
+                ? "border-[#d80f1e] text-[#d80f1e]"
+                : "border-transparent text-[#747a70] hover:text-[#222522]"
             }`}
           >
-            Customer Reviews ({localReviews.length})
+            Reviews ({localReviews.length})
           </button>
         </div>
 
         <div className="py-6">
           {activeTab === "description" && (
-            <div className="prose dark:prose-invert max-w-none text-sm text-muted-foreground space-y-4">
-              <p className="leading-relaxed text-foreground">{product.description}</p>
-              <h2 className="text-base font-bold text-foreground mt-4">Key Highlights</h2>
-              <ul className="list-disc pl-5 space-y-1">
-                <li>Original retail packaging with serial registration.</li>
-                <li>Comprehensive quality assurance check before dispatch.</li>
-                <li>Delivered safely with tamper-evident packaging seals.</li>
-                <li>Eligible for ClickCart Express Delivery within 1-3 business days.</li>
+            <div className="max-w-3xl text-sm text-[#747a70] space-y-4">
+              <p className="leading-relaxed text-[#222522] text-base">{product.description}</p>
+              <h2 className="text-base font-bold text-[#222522] mt-4">Key Highlights</h2>
+              <ul className="list-disc pl-5 space-y-1.5">
+                <li>Original retail packaging with quality inspection before dispatch.</li>
+                <li>Flexible checkout via Credit/Debit Card, PayPal, or Cash on Delivery.</li>
+                <li>Fast doorstep delivery within 2–4 business days.</li>
               </ul>
             </div>
           )}
 
           {activeTab === "specs" && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-              <div className="flex justify-between py-2 border-b border-border">
-                <span className="text-muted-foreground">Category</span>
-                <span className="font-semibold text-foreground">{product.category?.name}</span>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+              <div className="flex justify-between py-2.5 border-b border-[#e3e5e1]">
+                <span className="text-[#747a70]">Department</span>
+                <span className="font-semibold text-[#222522]">{product.category?.name}</span>
               </div>
-              <div className="flex justify-between py-2 border-b border-border">
-                <span className="text-muted-foreground">Brand</span>
-                <span className="font-semibold text-foreground">{product.brand?.name || "Official"}</span>
+              <div className="flex justify-between py-2.5 border-b border-[#e3e5e1]">
+                <span className="text-[#747a70]">Brand</span>
+                <span className="font-semibold text-[#222522]">{product.brand?.name || "ClickCart"}</span>
               </div>
-              <div className="flex justify-between py-2 border-b border-border">
-                <span className="text-muted-foreground">SKU Code</span>
-                <span className="font-semibold font-mono text-foreground">{product.sku}</span>
+              <div className="flex justify-between py-2.5 border-b border-[#e3e5e1]">
+                <span className="text-[#747a70]">SKU</span>
+                <span className="font-semibold font-mono text-[#222522]">{product.sku}</span>
               </div>
-              <div className="flex justify-between py-2 border-b border-border">
-                <span className="text-muted-foreground">Payment Method</span>
-                <span className="font-semibold text-foreground">Cash on Delivery (COD)</span>
+              <div className="flex justify-between py-2.5 border-b border-[#e3e5e1]">
+                <span className="text-[#747a70]">Payment Methods</span>
+                <span className="font-semibold text-[#222522]">Card, PayPal &amp; COD</span>
               </div>
-              <div className="flex justify-between py-2 border-b border-border">
-                <span className="text-muted-foreground">Return Window</span>
-                <span className="font-semibold text-foreground">7 Days from Delivery Date</span>
+              <div className="flex justify-between py-2.5 border-b border-[#e3e5e1]">
+                <span className="text-[#747a70]">Returns</span>
+                <span className="font-semibold text-[#222522]">30 Days from Delivery</span>
               </div>
-              <div className="flex justify-between py-2 border-b border-border">
-                <span className="text-muted-foreground">Standard Delivery</span>
-                <span className="font-semibold text-foreground">2 - 4 Business Days</span>
+              <div className="flex justify-between py-2.5 border-b border-[#e3e5e1]">
+                <span className="text-[#747a70]">Delivery</span>
+                <span className="font-semibold text-[#222522]">2–4 Business Days</span>
               </div>
             </div>
           )}
 
           {activeTab === "reviews" && (
             <div className="space-y-8">
-              {/* Write Review Box */}
-              <div className="rounded-2xl border border-border bg-card p-6">
-                <h2 className="font-bold text-base text-foreground mb-1">Leave a Review</h2>
-                <p className="text-xs text-muted-foreground mb-4">
-                  Have you purchased this product? Share your experience with other shoppers.
+              <div className="rounded-xl border border-[#e3e5e1] bg-[#f9faf8] p-6">
+                <h2 className="font-bold text-base text-[#222522] mb-1">Write a Review</h2>
+                <p className="text-xs text-[#747a70] mb-4">
+                  Share your experience with other ClickCart shoppers.
                 </p>
 
                 <form onSubmit={handleReviewSubmit} className="space-y-4">
-                  <div>
-                    <label className="block text-xs font-semibold text-muted-foreground mb-1">
-                      Your Rating:
-                    </label>
-                    <div className="flex items-center gap-1.5">
-                      {[1, 2, 3, 4, 5].map((star) => (
-                        <button
-                          type="button"
-                          key={star}
-                          onClick={() => setReviewRating(star)}
-                          className="p-1 hover:scale-110 transition-transform"
-                        >
-                          <Star
-                            className={`h-5 w-5 ${
-                              star <= reviewRating
-                                ? "fill-amber-500 text-amber-500"
-                                : "text-muted-foreground/30"
-                            }`}
-                          />
-                        </button>
-                      ))}
-                      <span className="ml-2 text-xs font-bold text-foreground">
-                        {reviewRating} of 5 Stars
-                      </span>
-                    </div>
+                  <div className="flex items-center gap-1.5">
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <button
+                        type="button"
+                        key={star}
+                        onClick={() => setReviewRating(star)}
+                        className="p-1 hover:scale-110 transition-transform"
+                      >
+                        <Star
+                          className={`h-5 w-5 ${
+                            star <= reviewRating
+                              ? "fill-amber-500 text-amber-500"
+                              : "text-[#e3e5e1]"
+                          }`}
+                        />
+                      </button>
+                    ))}
+                    <span className="ml-2 text-xs font-bold text-[#222522]">
+                      {reviewRating} / 5
+                    </span>
                   </div>
 
-                  <div>
-                    <textarea
-                      rows={3}
-                      value={reviewComment}
-                      onChange={(e) => setReviewComment(e.target.value)}
-                      placeholder="Write your honest review here..."
-                      className="w-full rounded-xl border border-border bg-background p-3 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                    />
-                  </div>
+                  <textarea
+                    rows={3}
+                    value={reviewComment}
+                    onChange={(e) => setReviewComment(e.target.value)}
+                    placeholder="Write your review here..."
+                    className="w-full rounded-xl border border-[#e3e5e1] bg-white p-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#e60012]/30"
+                  />
 
                   <Button type="submit" size="sm" isLoading={isSubmittingReview} className="gap-2">
                     <Send className="h-3.5 w-3.5" />
@@ -474,18 +459,19 @@ export function ProductDetailView({ product, relatedProducts }: ProductDetailVie
                 </form>
               </div>
 
-              {/* Existing Reviews List */}
               <div className="space-y-4">
                 {localReviews.map((rev) => (
-                  <div key={rev.id} className="p-4 rounded-xl border border-border bg-card space-y-2">
+                  <div key={rev.id} className="p-5 rounded-xl border border-[#e3e5e1] bg-white space-y-2">
                     <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <div className="h-8 w-8 rounded-full bg-indigo-100 dark:bg-indigo-950 flex items-center justify-center text-indigo-600 font-bold text-xs uppercase">
+                      <div className="flex items-center gap-2.5">
+                        <div className="h-8 w-8 rounded-full bg-[#fff1f2] flex items-center justify-center text-[#d80f1e] font-bold text-xs uppercase">
                           {rev.userName[0]}
                         </div>
                         <div>
-                          <span className="font-bold text-xs text-foreground block">{rev.userName}</span>
-                          <span className="text-[10px] text-muted-foreground">{rev.date}</span>
+                          <span className="font-bold text-sm text-[#222522] block">
+                            {rev.userName}
+                          </span>
+                          <span className="text-xs text-[#747a70]">{rev.date}</span>
                         </div>
                       </div>
                       <div className="flex items-center text-amber-500">
@@ -494,7 +480,7 @@ export function ProductDetailView({ product, relatedProducts }: ProductDetailVie
                         ))}
                       </div>
                     </div>
-                    <p className="text-xs text-muted-foreground">{rev.comment}</p>
+                    <p className="text-sm text-[#747a70]">{rev.comment}</p>
                   </div>
                 ))}
               </div>
@@ -503,14 +489,16 @@ export function ProductDetailView({ product, relatedProducts }: ProductDetailVie
         </div>
       </div>
 
-      {/* Related Products Section */}
+      {/* Related Products */}
       {relatedProducts.length > 0 && (
-        <div className="border-t border-border pt-12">
+        <div className="rounded-xl bg-white p-6 sm:p-8">
           <div className="flex items-center justify-between mb-6">
-            <h2 className="text-xl font-black text-foreground">You May Also Like</h2>
+            <h2 className="font-display text-xl font-extrabold text-[#222522]">
+              You May Also Like
+            </h2>
             <Link
               href={product.category?.slug ? `/category/${product.category.slug}` : "/products"}
-              className="text-xs font-semibold text-indigo-600 hover:underline"
+              className="text-xs sm:text-sm font-semibold text-[#d80f1e] hover:underline"
             >
               More in {product.category?.name}
             </Link>

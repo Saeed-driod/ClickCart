@@ -98,7 +98,7 @@ export default function AdminOrdersPage() {
         <div>
           <h1 className="text-2xl font-black text-foreground">Orders Management</h1>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Process, dispatch, and track customer shipments across Pakistan.
+            Process, dispatch, and track customer shipments across the USA and UK.
           </p>
         </div>
       </div>
@@ -247,10 +247,10 @@ export default function AdminOrdersPage() {
               {/* Courier Tracking Updater */}
               <div className="space-y-2 text-xs">
                 <label className="block font-bold text-muted-foreground uppercase tracking-wider">
-                  Courier Tracking (TCS / Leopard / CallCourier)
+                  Courier Tracking (USPS / UPS / DPD / Royal Mail)
                 </label>
                 <Input
-                  placeholder="Tracking Number (e.g. TCS-998822)"
+                  placeholder="Tracking Number (e.g. USPS-998822)"
                   defaultValue={selectedOrder.trackingNumber || ""}
                   onBlur={(e) =>
                     handleUpdateTracking(
@@ -262,12 +262,12 @@ export default function AdminOrdersPage() {
                   className="text-xs"
                 />
                 <Input
-                  placeholder="Dispatch Notes (e.g. Dispatched from Lahore Hub)"
+                  placeholder="Dispatch Notes (e.g. Dispatched from New York Hub)"
                   defaultValue={selectedOrder.trackingNotes || ""}
                   onBlur={(e) =>
                     handleUpdateTracking(
                       selectedOrder.id,
-                      selectedOrder.trackingNumber || "TCS-12345",
+                      selectedOrder.trackingNumber || "USPS-12345",
                       e.target.value
                     )
                   }

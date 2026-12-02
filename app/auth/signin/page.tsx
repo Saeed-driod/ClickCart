@@ -58,7 +58,7 @@ function SignInContent() {
     if (result?.error) {
       toast.error(result.error);
     } else {
-      toast.success("Logged in as Customer!");
+      toast.success("Signed in as Demo Customer");
       router.push(callbackUrl);
       router.refresh();
     }
@@ -67,42 +67,39 @@ function SignInContent() {
   return (
     <div className="min-h-[80vh] flex items-center justify-center px-4 py-12">
       <div className="w-full max-w-md space-y-6">
-        {/* Header */}
         <div className="text-center space-y-2">
           <Link href="/" className="inline-flex items-center gap-2 group">
-            <div className="h-10 w-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-md">
+            <div className="h-10 w-10 rounded-xl bg-primary flex items-center justify-center text-primary-foreground shadow-sm">
               <ShoppingBag className="h-5 w-5" />
             </div>
-            <span className="text-2xl font-black text-foreground">ClickCart</span>
+            <span className="text-2xl font-bold text-foreground">ClickCart</span>
           </Link>
-          <h1 className="text-2xl font-black text-foreground">Customer Sign In</h1>
-          <p className="text-xs text-muted-foreground">
-            Access your orders, wishlist, and saved addresses
+          <h1 className="text-2xl font-bold text-foreground">Sign In</h1>
+          <p className="text-sm text-muted-foreground">
+            Track orders and manage your saved items
           </p>
         </div>
 
-        {/* Demo Customer Login */}
         <button
           type="button"
           onClick={handleDemoCustomerLogin}
           disabled={isLoading}
-          className="w-full p-3.5 rounded-2xl border border-indigo-200 dark:border-indigo-900/60 bg-indigo-50/50 dark:bg-indigo-950/30 hover:bg-indigo-100/60 transition-all flex items-center justify-between text-xs"
+          className="w-full p-4 rounded-2xl border border-border bg-accent/50 hover:bg-accent transition-all flex items-center justify-between text-xs"
         >
-          <div className="flex items-center gap-2.5">
-            <User className="h-4 w-4 text-indigo-600" />
+          <div className="flex items-center gap-3">
+            <User className="h-4 w-4 text-primary" />
             <div className="text-left">
-              <span className="font-bold text-foreground block">Quick Demo Customer Login</span>
+              <span className="font-bold text-foreground block">1-Click Demo Customer Login</span>
               <span className="text-[11px] text-muted-foreground">customer@clickcart.com</span>
             </div>
           </div>
-          <ArrowRight className="h-4 w-4 text-indigo-600" />
+          <ArrowRight className="h-4 w-4 text-primary" />
         </button>
 
-        {/* Standard Credentials Form */}
-        <div className="p-6 rounded-2xl border border-border bg-card shadow-sm space-y-4">
+        <div className="p-6 rounded-3xl border border-border bg-card shadow-sm space-y-4">
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-xs font-semibold text-muted-foreground mb-1">
+              <label className="block text-xs font-semibold text-foreground mb-1.5">
                 Email Address
               </label>
               <div className="relative">
@@ -112,14 +109,14 @@ function SignInContent() {
                   placeholder="you@example.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="pl-9 text-xs"
+                  className="pl-9 text-sm"
                 />
                 <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-muted-foreground mb-1">
+              <label className="block text-xs font-semibold text-foreground mb-1.5">
                 Password
               </label>
               <div className="relative">
@@ -129,13 +126,13 @@ function SignInContent() {
                   placeholder="••••••••"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="pl-9 text-xs"
+                  className="pl-9 text-sm"
                 />
                 <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
               </div>
             </div>
 
-            <Button type="submit" size="lg" isLoading={isLoading} className="w-full font-bold">
+            <Button type="submit" size="lg" isLoading={isLoading} className="w-full">
               <span>Sign In</span>
               <ArrowRight className="h-4 w-4 ml-1.5" />
             </Button>
@@ -148,7 +145,13 @@ function SignInContent() {
 
 export default function SignInPage() {
   return (
-    <React.Suspense fallback={<div className="min-h-[80vh] flex items-center justify-center text-xs text-muted-foreground">Loading...</div>}>
+    <React.Suspense
+      fallback={
+        <div className="min-h-[80vh] flex items-center justify-center text-sm text-muted-foreground">
+          Loading...
+        </div>
+      }
+    >
       <SignInContent />
     </React.Suspense>
   );

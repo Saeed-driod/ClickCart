@@ -9,6 +9,10 @@ const config: Config = {
   ],
   theme: {
     extend: {
+      fontFamily: {
+        sans: ["var(--font-dm-sans)", "Arial", "sans-serif"],
+        display: ["var(--font-manrope)", "var(--font-dm-sans)", "Arial", "sans-serif"],
+      },
       colors: {
         background: "hsl(var(--background))",
         foreground: "hsl(var(--foreground))",
@@ -23,11 +27,11 @@ const config: Config = {
         primary: {
           DEFAULT: "hsl(var(--primary))",
           foreground: "hsl(var(--primary-foreground))",
-          50: "#eef2ff",
-          100: "#e0e7ff",
-          500: "#6366f1",
-          600: "#4f46e5",
-          700: "#4338ca",
+          50: "#fff1f2",
+          100: "#ffe4e6",
+          500: "#e60012",
+          600: "#d80f1e",
+          700: "#c80010",
         },
         secondary: {
           DEFAULT: "hsl(var(--secondary))",

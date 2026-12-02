@@ -10,6 +10,9 @@ interface CartStore {
   items: CartItem[];
   appliedCoupon: CouponItem | null;
   discountAmount: number;
+  isDrawerOpen: boolean;
+  openDrawer: () => void;
+  closeDrawer: () => void;
   addItem: (product: CartProduct, quantity?: number) => void;
   removeItem: (productId: string) => void;
   updateQuantity: (productId: string, quantity: number) => void;
@@ -27,6 +30,10 @@ export const useCartStore = create<CartStore>()(
       items: [],
       appliedCoupon: null,
       discountAmount: 0,
+      isDrawerOpen: false,
+
+      openDrawer: () => set({ isDrawerOpen: true }),
+      closeDrawer: () => set({ isDrawerOpen: false }),
 
       addItem: (product, quantity = 1) => {
         const { items } = get();
@@ -107,6 +114,11 @@ export const useCartStore = create<CartStore>()(
     {
       name: "clickcart-cart-storage",
       storage: createJSONStorage(() => localStorage),
+      partialize: (state) => ({
+        items: state.items,
+        appliedCoupon: state.appliedCoupon,
+        discountAmount: state.discountAmount,
+      }),
     }
   )
 );

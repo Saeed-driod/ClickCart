@@ -6,30 +6,30 @@ import { useRouter } from "next/navigation";
 import { useSession, signOut } from "next-auth/react";
 import {
   ShoppingBag,
+  ShoppingCart,
   Heart,
   User,
   Search,
   Menu,
   X,
-  ShieldCheck,
   Package,
   LogOut,
   ChevronDown,
+  Truck,
 } from "lucide-react";
 import { useCartStore } from "@/stores/cart-store";
 import { useWishlistStore } from "@/stores/wishlist-store";
 import { useRegionStore } from "@/stores/region-store";
 import { RegionSwitcher } from "@/components/region-selector-modal";
-import { ThemeToggle } from "@/components/theme-toggle";
 
 const NAV_CATEGORIES = [
-  { name: "All Products", slug: "" },
+  { name: "All Departments", slug: "" },
   { name: "Electronics", slug: "electronics" },
   { name: "Fashion", slug: "fashion" },
   { name: "Home & Kitchen", slug: "home-kitchen" },
-  { name: "Beauty", slug: "beauty" },
-  { name: "Sports", slug: "sports" },
-  { name: "Toys", slug: "toys" },
+  { name: "Beauty & Care", slug: "beauty" },
+  { name: "Sports & Fitness", slug: "sports" },
+  { name: "Toys & Games", slug: "toys" },
   { name: "Books", slug: "books" },
   { name: "Groceries", slug: "groceries" },
 ];
@@ -39,225 +39,300 @@ export function Navbar() {
   const { data: session } = useSession();
 
   const totalCartItems = useCartStore((state) => state.getTotalItems());
+  const openDrawer = useCartStore((state) => state.openDrawer);
   const wishlistItems = useWishlistStore((state) => state.items);
   const region = useRegionStore((state) => state.region);
   const activeRegion = region || "USA";
 
   const [searchQuery, setSearchQuery] = React.useState("");
+  const [selectedDept, setSelectedDept] = React.useState("");
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
   const [userDropdownOpen, setUserDropdownOpen] = React.useState(false);
 
   React.useEffect(() => {
     if (typeof window !== "undefined") {
-      const q = new URLSearchParams(window.location.search).get("search");
+      const params = new URLSearchParams(window.location.search);
+      const q = params.get("search");
+      const cat = params.get("category");
       if (q) setSearchQuery(q);
+      if (cat) setSelectedDept(cat);
     }
   }, []);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (searchQuery.trim()) {
-      router.push(`/products?region=${activeRegion}&search=${encodeURIComponent(searchQuery.trim())}`);
-      setMobileMenuOpen(false);
-    }
+    const params = new URLSearchParams();
+    params.set("region", activeRegion);
+    if (selectedDept) params.set("category", selectedDept);
+    if (searchQuery.trim()) params.set("search", searchQuery.trim());
+    router.push(`/products?${params.toString()}`);
+    setMobileMenuOpen(false);
   };
 
   const getCategoryHref = (slug: string) =>
     slug ? `/products?region=${activeRegion}&category=${slug}` : `/products?region=${activeRegion}`;
 
-  const isAdmin = (session?.user as any)?.role === "ADMIN";
-
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
-      {/* Main Nav */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16 gap-3 sm:gap-4">
-          {/* Logo */}
-          <Link href="/" className="flex items-center gap-2 group flex-shrink-0">
-            <div className="h-9 w-9 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-sm group-hover:scale-105 transition-transform">
-              <ShoppingBag className="h-5 w-5" />
-            </div>
-            <div className="flex flex-col">
-              <span className="text-xl font-black tracking-tight text-foreground">
-                ClickCart
-              </span>
-              <span className="text-[10px] -mt-1 font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
-                {region === "UK" ? "🇬🇧 UK Store" : "🇺🇸 USA Store"}
-              </span>
-            </div>
-          </Link>
-
-          {/* Search Bar (Desktop) */}
-          <form
-            onSubmit={handleSearchSubmit}
-            className="hidden md:flex flex-1 max-w-md relative items-center"
-          >
-            <input
-              type="text"
-              placeholder="Search products..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full h-10 pl-10 pr-20 rounded-full border border-border bg-muted/40 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-background transition-all"
-            />
-            <Search className="absolute left-3.5 h-4 w-4 text-muted-foreground" />
-            <button
-              type="submit"
-              className="absolute right-1.5 top-1.5 bottom-1.5 px-3 rounded-full bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 transition-colors"
-            >
-              Search
-            </button>
-          </form>
-
-          {/* Right Action Icons */}
-          <div className="flex items-center gap-2">
-            <RegionSwitcher />
-            <ThemeToggle />
-
-            {/* Wishlist Icon */}
-            <Link
-              href="/wishlist"
-              className="relative p-2 rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-              title="Wishlist"
-            >
-              <Heart className="h-5 w-5" />
-              {wishlistItems.length > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-[16px] px-1 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white">
-                  {wishlistItems.length}
+    <header className="sticky top-0 z-50 w-full shadow-[0_2px_6px_rgba(0,0,0,0.06)]">
+      {/* EveryMarket Signature Crimson Red Top Bar */}
+      <div className="bg-[#d80f1e] text-white">
+        <div className="max-w-[1520px] mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-wrap lg:flex-nowrap items-center justify-between gap-3 lg:gap-5 py-3 lg:min-h-[82px]">
+            {/* Brand Lockup */}
+            <Link href="/" className="flex items-center gap-2.5 group flex-shrink-0">
+              <div className="h-9 w-9 rounded-xl bg-white text-[#d80f1e] flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform">
+                <ShoppingBag className="h-5 w-5" />
+              </div>
+              <div className="flex flex-col leading-none">
+                <span className="font-display text-xl sm:text-2xl font-extrabold tracking-tight text-white">
+                  ClickCart
                 </span>
-              )}
+                <span className="text-[10px] font-medium text-white/85 tracking-wide">
+                  {activeRegion === "UK" ? "UK Market · GBP (£)" : "US Market · USD ($)"}
+                </span>
+              </div>
             </Link>
 
-            {/* Cart Icon */}
-            <Link
-              href="/cart"
-              className="relative p-2 rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-              title="Shopping Cart"
+            {/* Signature White Pill Search Bar with Department Select (Desktop) */}
+            <form
+              onSubmit={handleSearchSubmit}
+              className="hidden md:flex flex-1 min-w-[240px] max-w-2xl h-[42px] items-center overflow-hidden rounded-full bg-white text-[#292b29] shadow-sm"
             >
-              <ShoppingBag className="h-5 w-5" />
-              {totalCartItems > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-[16px] px-1 items-center justify-center rounded-full bg-indigo-600 text-[10px] font-bold text-white">
-                  {totalCartItems}
+              <select
+                aria-label="Search department"
+                value={selectedDept}
+                onChange={(e) => setSelectedDept(e.target.value)}
+                className="h-full w-[140px] shrink-0 border-0 border-r border-[#dddddd] bg-[#f4f4f2] pl-3.5 pr-2 text-xs font-medium text-[#292b29] focus:outline-none cursor-pointer"
+              >
+                {NAV_CATEGORIES.map((c) => (
+                  <option key={c.name} value={c.slug}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+
+              <input
+                type="search"
+                placeholder={`Search ClickCart ${activeRegion}...`}
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="flex-1 min-w-0 h-full px-4 border-0 outline-none bg-white text-sm text-[#292b29] placeholder:text-[#747a70]"
+              />
+
+              <button
+                type="submit"
+                className="flex items-center justify-center gap-1.5 h-[34px] m-1 px-4 rounded-full border-[1.5px] border-[#e60012] bg-white text-[#e60012] hover:bg-[#e60012] hover:text-white text-xs sm:text-sm font-bold whitespace-nowrap transition-colors"
+              >
+                <Search className="h-3.5 w-3.5" />
+                <span>Search</span>
+              </button>
+            </form>
+
+            {/* Right Utility Links */}
+            <div className="flex items-center gap-3 sm:gap-4 shrink-0">
+              {/* Region Switcher */}
+              <RegionSwitcher />
+
+              {/* Track Order */}
+              <Link
+                href="/order-tracking"
+                className="hidden xl:inline-flex items-center gap-2 text-xs font-bold text-white hover:underline whitespace-nowrap"
+              >
+                <Truck className="h-5 w-5 shrink-0" />
+                <span className="leading-tight">
+                  Track your
+                  <br />
+                  order
                 </span>
-              )}
-            </Link>
+              </Link>
 
-            {/* User Account / Auth Dropdown */}
-            <div className="relative">
-              {session ? (
-                <button
-                  onClick={() => setUserDropdownOpen(!userDropdownOpen)}
-                  className="flex items-center gap-1.5 p-1.5 rounded-lg hover:bg-muted transition-colors border border-border"
-                >
-                  <div className="h-7 w-7 rounded-full bg-indigo-100 dark:bg-indigo-950 flex items-center justify-center text-indigo-600 font-bold text-xs uppercase">
-                    {session.user?.name?.slice(0, 1) || "U"}
-                  </div>
-                  <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
-                </button>
-              ) : (
-                <Link
-                  href="/auth/signin"
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition-colors"
-                >
-                  <User className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">Sign In</span>
-                </Link>
-              )}
+              {/* Wishlist */}
+              <Link
+                href="/wishlist"
+                className="relative p-1.5 rounded-full text-white hover:bg-white/10 transition-colors"
+                title="Wishlist"
+                aria-label="Wishlist"
+              >
+                <Heart className="h-5 w-5" />
+                {wishlistItems.length > 0 && (
+                  <span className="absolute -top-1 -right-1 flex h-[18px] min-w-[18px] px-1 items-center justify-center rounded-full bg-white text-[#d80f1e] text-[11px] font-bold leading-none">
+                    {wishlistItems.length}
+                  </span>
+                )}
+              </Link>
 
-              {userDropdownOpen && session && (
-                <>
-                  <div
-                    className="fixed inset-0 z-40"
-                    onClick={() => setUserDropdownOpen(false)}
-                  />
-                  <div className="absolute right-0 mt-2 w-56 rounded-xl border border-border bg-popover shadow-xl z-50 py-2 text-sm">
-                    <div className="px-4 py-2 border-b border-border">
-                      <p className="font-semibold text-foreground truncate">{session.user?.name}</p>
-                      <p className="text-xs text-muted-foreground truncate">{session.user?.email}</p>
+              {/* Account */}
+              <div className="relative">
+                {session ? (
+                  <button
+                    onClick={() => setUserDropdownOpen(!userDropdownOpen)}
+                    className="flex items-center gap-1.5 px-2 py-1 rounded-full hover:bg-white/10 transition-colors text-white"
+                  >
+                    <User className="h-5 w-5" />
+                    <span className="hidden sm:block text-left text-[11px] leading-tight">
+                      <span className="opacity-90 block">Hello, {session.user?.name?.split(" ")[0]}</span>
+                      <strong className="text-xs font-bold">Your account</strong>
+                    </span>
+                    <ChevronDown className="h-3.5 w-3.5" />
+                  </button>
+                ) : (
+                  <Link
+                    href="/auth/signin"
+                    className="flex items-center gap-2 px-1.5 py-1 rounded-lg hover:bg-white/10 transition-colors text-white"
+                  >
+                    <User className="h-5 w-5 shrink-0" />
+                    <span className="hidden sm:block text-left text-[11px] leading-tight whitespace-nowrap">
+                      <span className="opacity-90 block">Hello, sign in</span>
+                      <strong className="text-xs font-bold">Your account</strong>
+                    </span>
+                  </Link>
+                )}
+
+                {userDropdownOpen && session && (
+                  <>
+                    <div
+                      className="fixed inset-0 z-40"
+                      onClick={() => setUserDropdownOpen(false)}
+                    />
+                    <div className="absolute right-0 mt-2 w-56 rounded-xl border border-[#e3e5e1] bg-white text-[#222522] shadow-xl z-50 py-2 text-sm">
+                      <div className="px-4 py-2 border-b border-[#e3e5e1]">
+                        <p className="font-bold truncate">{session.user?.name}</p>
+                        <p className="text-xs text-[#747a70] truncate">{session.user?.email}</p>
+                      </div>
+
+                      <Link
+                        href="/account"
+                        onClick={() => setUserDropdownOpen(false)}
+                        className="flex items-center gap-2 px-4 py-2 hover:bg-[#f5f6f5] transition-colors"
+                      >
+                        <User className="h-4 w-4 text-[#747a70]" />
+                        <span>Your account</span>
+                      </Link>
+
+                      <Link
+                        href="/account#orders"
+                        onClick={() => setUserDropdownOpen(false)}
+                        className="flex items-center gap-2 px-4 py-2 hover:bg-[#f5f6f5] transition-colors"
+                      >
+                        <Package className="h-4 w-4 text-[#747a70]" />
+                        <span>Orders</span>
+                      </Link>
+
+                      <button
+                        onClick={() => {
+                          setUserDropdownOpen(false);
+                          signOut({ callbackUrl: "/" });
+                        }}
+                        className="w-full flex items-center gap-2 px-4 py-2 text-[#d80f1e] hover:bg-[#fff1f2] text-left border-t border-[#e3e5e1] mt-1 transition-colors"
+                      >
+                        <LogOut className="h-4 w-4" />
+                        <span>Sign out</span>
+                      </button>
                     </div>
+                  </>
+                )}
+              </div>
 
-                    <Link
-                      href="/account"
-                      onClick={() => setUserDropdownOpen(false)}
-                      className="flex items-center gap-2 px-4 py-2 hover:bg-muted transition-colors"
-                    >
-                      <User className="h-4 w-4 text-muted-foreground" />
-                      <span>My Profile</span>
-                    </Link>
+              {/* Cart Icon with White Circle Red Counter */}
+              <button
+                onClick={openDrawer}
+                className="relative flex items-center gap-2 p-1.5 rounded-lg text-white hover:bg-white/10 transition-colors"
+                title="Shopping Cart"
+                aria-label="Open shopping cart"
+              >
+                <div className="relative">
+                  <ShoppingCart className="h-6 w-6" />
+                  <span className="absolute -top-2 -right-2 flex h-[18px] min-w-[18px] px-1 items-center justify-center rounded-full bg-white text-[#d80f1e] text-[11px] font-bold leading-none shadow-sm">
+                    {totalCartItems}
+                  </span>
+                </div>
+                <span className="hidden sm:inline text-sm font-bold">Cart</span>
+              </button>
 
-                    <Link
-                      href="/account#orders"
-                      onClick={() => setUserDropdownOpen(false)}
-                      className="flex items-center gap-2 px-4 py-2 hover:bg-muted transition-colors"
-                    >
-                      <Package className="h-4 w-4 text-muted-foreground" />
-                      <span>Order History</span>
-                    </Link>
-
-                    <button
-                      onClick={() => {
-                        setUserDropdownOpen(false);
-                        signOut({ callbackUrl: "/" });
-                      }}
-                      className="w-full flex items-center gap-2 px-4 py-2 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 text-left border-t border-border mt-1 transition-colors"
-                    >
-                      <LogOut className="h-4 w-4" />
-                      <span>Sign Out</span>
-                    </button>
-                  </div>
-                </>
-              )}
+              {/* Mobile Menu Button */}
+              <button
+                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                className="md:hidden p-1.5 rounded-lg text-white hover:bg-white/10"
+                aria-label="Toggle Menu"
+              >
+                {mobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+              </button>
             </div>
+          </div>
 
-            {/* Mobile Menu Toggle */}
-            <button
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="md:hidden p-2 rounded-lg text-muted-foreground hover:bg-muted"
-              aria-label="Toggle Navigation"
+          {/* Mobile Search Bar */}
+          <div className="md:hidden pb-3">
+            <form
+              onSubmit={handleSearchSubmit}
+              className="flex h-10 items-center overflow-hidden rounded-full bg-white text-[#292b29]"
             >
-              {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-            </button>
+              <input
+                type="search"
+                placeholder={`Search ClickCart ${activeRegion}...`}
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="flex-1 h-full px-4 border-0 outline-none text-sm bg-white"
+              />
+              <button
+                type="submit"
+                className="h-8 m-1 px-4 rounded-full bg-[#e60012] text-white text-xs font-bold"
+              >
+                Search
+              </button>
+            </form>
           </div>
         </div>
-
-        {/* Simple Categories Bar (Desktop) */}
-        <nav className="hidden md:flex items-center gap-6 py-2 border-t border-border/50 text-xs font-medium text-muted-foreground overflow-x-auto">
-          {NAV_CATEGORIES.map((cat) => (
-            <Link
-              key={cat.name}
-              href={getCategoryHref(cat.slug)}
-              className="hover:text-indigo-600 whitespace-nowrap transition-colors"
-            >
-              {cat.name}
-            </Link>
-          ))}
-        </nav>
       </div>
 
-      {/* Mobile Menu & Search */}
-      {mobileMenuOpen && (
-        <div className="md:hidden border-t border-border bg-background px-4 py-4 space-y-4">
-          <form onSubmit={handleSearchSubmit} className="relative">
-            <input
-              type="text"
-              placeholder="Search products..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full h-10 pl-10 pr-4 rounded-lg border border-border bg-muted/40 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-            />
-            <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-          </form>
+      {/* Crisp White Sub-Nav Department Bar */}
+      <nav
+        aria-label="Discover departments"
+        className="hidden md:block bg-white border-b border-[#e3e5e1] text-[#252923]"
+      >
+        <div className="max-w-[1520px] mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center gap-6 min-h-[46px] overflow-x-auto whitespace-nowrap">
+            {NAV_CATEGORIES.map((cat, idx) => (
+              <Link
+                key={cat.name}
+                href={getCategoryHref(cat.slug)}
+                className={`text-sm hover:text-[#d80f1e] transition-colors shrink-0 ${
+                  idx === 0 ? "font-bold" : "font-normal"
+                }`}
+              >
+                {cat.name}
+              </Link>
+            ))}
+            <Link
+              href={`/products?region=${activeRegion}&deals=true`}
+              className="text-sm font-semibold text-[#d80f1e] hover:underline shrink-0 ml-auto"
+            >
+              Flash Deals
+            </Link>
+          </div>
+        </div>
+      </nav>
 
+      {/* Mobile Drawer Nav */}
+      {mobileMenuOpen && (
+        <div className="md:hidden border-b border-[#e3e5e1] bg-white text-[#222522] px-4 py-4 space-y-2">
           <div className="grid grid-cols-2 gap-2 text-sm">
             {NAV_CATEGORIES.map((cat) => (
               <Link
                 key={cat.name}
                 href={getCategoryHref(cat.slug)}
                 onClick={() => setMobileMenuOpen(false)}
-                className="px-3 py-2 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground font-medium"
+                className="px-3 py-2 rounded-lg hover:bg-[#f5f6f5] font-medium"
               >
                 {cat.name}
               </Link>
             ))}
+            <Link
+              href="/order-tracking"
+              onClick={() => setMobileMenuOpen(false)}
+              className="px-3 py-2 rounded-lg bg-[#fff1f2] text-[#d80f1e] font-bold col-span-2"
+            >
+              Track Your Order
+            </Link>
           </div>
         </div>
       )}

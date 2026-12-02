@@ -10,12 +10,12 @@ export function Providers({ children }: { children: React.ReactNode }) {
     <SessionProvider>
       <NextThemesProvider
         attribute="class"
-        defaultTheme="system"
-        enableSystem
+        defaultTheme="light"
+        enableSystem={false}
         disableTransitionOnChange
       >
         {children}
-        <Toaster richColors position="top-right" closeButton />
+        <Toaster richColors position="bottom-right" closeButton />
       </NextThemesProvider>
     </SessionProvider>
   );

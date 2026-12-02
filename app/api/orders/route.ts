@@ -21,9 +21,9 @@ const createOrderSchema = z.object({
   userId: z.string().nullable().optional(),
   customerName: z.string().min(2, "Customer name is required"),
   customerEmail: z.string().email("Valid email is required"),
-  customerPhone: z.string().min(8, "Phone number is required"),
+  customerPhone: z.string().min(7, "Phone number is required"),
   shippingAddress: z.string().min(5, "Shipping address is required"),
-  paymentMethod: z.string().default("COD"),
+  paymentMethod: z.enum(["CARD", "PAYPAL", "COD"]).default("CARD"),
   paymentStatus: z.enum(["PENDING", "PAID", "FAILED"]).default("PENDING"),
   subtotal: z.number().nonnegative(),
   discountAmount: z.number().nonnegative().default(0),
@@ -147,8 +147,12 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Server-derived payment status by chosen method
+    const serverPaymentStatus = validated.paymentMethod === "COD" ? "PENDING" : "PAID";
+
     const order = await createOrder({
       ...validated,
+      paymentStatus: serverPaymentStatus,
       subtotal: serverSubtotal,
       discountAmount: serverDiscount,
       shippingFee: serverShippingFee,

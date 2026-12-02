@@ -45,7 +45,7 @@ export default async function HomePage() {
 
   const [categories, productsResult] = await Promise.all([
     getCategories(),
-    getProducts({ region: activeRegion, limit: 12 }),
+    getProducts({ region: activeRegion, limit: 15 }),
   ]);
 
   const organizationJsonLd = {

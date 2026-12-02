@@ -5,6 +5,7 @@ import { cookies } from "next/headers";
 import { getProducts, getCategories, getBrands } from "@/lib/db";
 import { ProductCard } from "@/components/product-card";
 import { ProductsFilter } from "@/components/products-filter";
+import { ProductSortSelect } from "@/components/product-sort-select";
 import { ChevronLeft, ChevronRight, PackageX } from "lucide-react";
 import { SITE_URL, SITE_NAME } from "@/lib/site";
 
@@ -72,7 +73,7 @@ export async function generateMetadata({
 
 export default async function ProductsPage({ searchParams }: ProductsPageProps) {
   const page = Number(searchParams.page) || 1;
-  const limit = 16;
+  const limit = 20;
 
   const cookieStore = cookies();
   const regionCookie = cookieStore.get("clickcart_region")?.value;
@@ -104,10 +105,8 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
   ]);
 
   const { products, total, totalPages, currentPage } = result;
-
   const currentCategory = categories.find((c) => c.slug === searchParams.category);
 
-  // Helper to build URL with new sort or page
   const createPageUrl = (newPage: number) => {
     const params = new URLSearchParams(searchParams as Record<string, string>);
     params.set("page", String(newPage));
@@ -115,105 +114,122 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      {/* Header & Breadcrumb */}
-      <div className="mb-6">
-        <nav className="text-xs text-muted-foreground mb-2 flex items-center gap-1.5">
-          <Link href="/" className="hover:text-foreground">Home</Link>
+    <div className="max-w-[1520px] mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5">
+      {/* Header Card */}
+      <div className="rounded-xl bg-white p-5 sm:p-6">
+        <nav className="text-xs text-[#747a70] mb-2 flex items-center gap-1.5">
+          <Link href="/" className="hover:text-[#222522]">
+            Home
+          </Link>
           <span>/</span>
-          <span className="text-foreground font-medium">Products</span>
+          <span className="text-[#222522] font-medium">Shop</span>
           {currentCategory && (
             <>
               <span>/</span>
-              <span className="text-indigo-600 font-semibold">{currentCategory.name}</span>
+              <span className="text-[#d80f1e] font-semibold">{currentCategory.name}</span>
             </>
           )}
         </nav>
+
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl sm:text-3xl font-black text-foreground">
+            <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#222522] tracking-tight">
               {searchParams.search
-                ? `Search: "${searchParams.search}"`
+                ? `Results for "${searchParams.search}"`
                 : currentCategory
                 ? `${activeRegion === "UK" ? "🇬🇧" : "🇺🇸"} ${currentCategory.name}`
-                : `${activeRegion === "UK" ? "🇬🇧 UK" : "🇺🇸 USA"} Products`}
+                : `${activeRegion === "UK" ? "🇬🇧 UK" : "🇺🇸 USA"} Marketplace`}
             </h1>
-            <p className="text-xs text-muted-foreground mt-1">
-              Showing {products.length} of {total} products in {activeRegion}
+            <p className="text-xs sm:text-sm text-[#747a70] mt-0.5">
+              {total} {total === 1 ? "item" : "items"} available
             </p>
           </div>
 
-          {/* Sort Selector */}
           <div className="flex items-center gap-2">
-            <span className="text-xs text-muted-foreground whitespace-nowrap">Sort by:</span>
-            <form action="/products" method="GET" className="inline-block">
-              {/* Preserve existing query params */}
-              {Object.entries(searchParams).map(([k, v]) => {
-                if (k === "sort") return null;
-                return <input key={k} type="hidden" name={k} value={v} />;
-              })}
-              <select
-                name="sort"
-                defaultValue={searchParams.sort || "newest"}
-                // Note: Native form submission on change
-                className="h-9 px-3 rounded-lg border border-border bg-background text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500"
-              >
-                <option value="newest">Newest Arrivals</option>
-                <option value="popular">Most Popular</option>
-                <option value="rating">Highest Rated</option>
-                <option value="price-asc">Price: Low to High</option>
-                <option value="price-desc">Price: High to Low</option>
-              </select>
-            </form>
+            <span className="text-xs text-[#747a70]">Sort:</span>
+            <React.Suspense fallback={null}>
+              <ProductSortSelect currentSort={searchParams.sort || "newest"} />
+            </React.Suspense>
           </div>
+        </div>
+
+        {/* Category Chips */}
+        <div className="flex items-center gap-2 overflow-x-auto pt-4 mt-4 border-t border-[#e3e5e1]">
+          <Link
+            href={`/products?region=${activeRegion}`}
+            className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border transition-colors ${
+              !searchParams.category
+                ? "bg-[#e60012] text-white border-[#e60012]"
+                : "bg-white border-[#e3e5e1] text-[#222522] hover:border-[#d80f1e]"
+            }`}
+          >
+            All
+          </Link>
+          {categories.map((cat) => {
+            const isActive = searchParams.category === cat.slug;
+            return (
+              <Link
+                key={cat.id}
+                href={`/products?region=${activeRegion}&category=${cat.slug}`}
+                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border transition-colors ${
+                  isActive
+                    ? "bg-[#e60012] text-white border-[#e60012]"
+                    : "bg-white border-[#e3e5e1] text-[#222522] hover:border-[#d80f1e]"
+                }`}
+              >
+                {cat.name}
+              </Link>
+            );
+          })}
         </div>
       </div>
 
-      {/* Main Layout: Filters + Products Grid */}
-      <div className="flex flex-col lg:flex-row gap-8">
-        <React.Suspense fallback={<div className="hidden lg:block w-64 h-96 bg-muted/40 animate-pulse rounded-2xl shrink-0" />}>
+      {/* Main Layout */}
+      <div className="flex flex-col lg:flex-row gap-6">
+        <React.Suspense
+          fallback={
+            <div className="hidden lg:block w-60 h-96 bg-white animate-pulse rounded-xl shrink-0" />
+          }
+        >
           <ProductsFilter categories={categories} brands={brands} />
         </React.Suspense>
 
-        <div className="flex-1">
+        <div className="flex-1 rounded-xl bg-white p-5 sm:p-6">
           {products.length === 0 ? (
-            <div className="flex flex-col items-center justify-center p-12 text-center rounded-2xl border border-dashed border-border bg-card">
-              <div className="h-14 w-14 rounded-2xl bg-muted flex items-center justify-center text-muted-foreground mb-4">
-                <PackageX className="h-8 w-8" />
+            <div className="flex flex-col items-center justify-center p-12 text-center rounded-xl border border-dashed border-[#e3e5e1]">
+              <div className="h-14 w-14 rounded-2xl bg-[#f5f6f5] flex items-center justify-center text-[#747a70] mb-4">
+                <PackageX className="h-7 w-7" />
               </div>
-              <h3 className="text-lg font-bold text-foreground">No products found</h3>
-              <p className="text-xs text-muted-foreground max-w-sm mt-1 mb-6">
-                We couldn&apos;t find any items matching your selected criteria. Try adjusting or clearing your filters.
+              <h3 className="text-lg font-bold text-[#222522]">No products found</h3>
+              <p className="text-sm text-[#747a70] max-w-sm mt-1 mb-6">
+                We couldn&apos;t find any items matching your selected filters. Try resetting to view all items.
               </p>
               <Link
-                href="/products"
-                className="px-5 py-2.5 rounded-lg bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 transition-colors"
+                href={`/products?region=${activeRegion}`}
+                className="px-6 py-2.5 rounded-full bg-[#e60012] text-white text-xs font-semibold hover:bg-[#c80010] transition-colors"
               >
-                Reset All Filters
+                Show All Products
               </Link>
             </div>
           ) : (
             <>
-              <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-8">
                 {products.map((product, idx) => (
                   <ProductCard key={product.id} product={product} priority={idx < 2} />
                 ))}
               </div>
 
-              {/* Pagination */}
               {totalPages > 1 && (
-                <div className="mt-12 flex items-center justify-center gap-2">
+                <div className="mt-10 pt-6 border-t border-[#e3e5e1] flex items-center justify-center gap-2">
                   <Link
                     href={createPageUrl(Math.max(1, currentPage - 1))}
                     aria-disabled={currentPage <= 1}
-                    className={`h-9 px-3 rounded-lg border border-border flex items-center gap-1 text-xs font-medium ${
-                      currentPage <= 1
-                        ? "pointer-events-none opacity-40 bg-muted"
-                        : "hover:bg-muted"
+                    className={`h-9 px-3.5 rounded-full border border-[#cbd0c8] bg-white flex items-center gap-1 text-xs font-semibold ${
+                      currentPage <= 1 ? "pointer-events-none opacity-40" : "hover:bg-[#f5f6f5]"
                     }`}
                   >
                     <ChevronLeft className="h-4 w-4" />
-                    <span>Previous</span>
+                    <span>Prev</span>
                   </Link>
 
                   <div className="flex items-center gap-1">
@@ -224,14 +240,14 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
                         return (
                           <React.Fragment key={p}>
                             {prev && p - prev > 1 && (
-                              <span className="px-2 text-xs text-muted-foreground">...</span>
+                              <span className="px-2 text-xs text-[#747a70]">...</span>
                             )}
                             <Link
                               href={createPageUrl(p)}
-                              className={`h-9 w-9 rounded-lg flex items-center justify-center text-xs font-semibold transition-colors ${
+                              className={`h-9 w-9 rounded-full flex items-center justify-center text-xs font-semibold transition-colors ${
                                 p === currentPage
-                                  ? "bg-indigo-600 text-white shadow-sm"
-                                  : "border border-border hover:bg-muted text-foreground"
+                                  ? "bg-[#e60012] text-white shadow-sm"
+                                  : "border border-[#cbd0c8] bg-white hover:bg-[#f5f6f5] text-[#222522]"
                               }`}
                             >
                               {p}
@@ -244,10 +260,10 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
                   <Link
                     href={createPageUrl(Math.min(totalPages, currentPage + 1))}
                     aria-disabled={currentPage >= totalPages}
-                    className={`h-9 px-3 rounded-lg border border-border flex items-center gap-1 text-xs font-medium ${
+                    className={`h-9 px-3.5 rounded-full border border-[#cbd0c8] bg-white flex items-center gap-1 text-xs font-semibold ${
                       currentPage >= totalPages
-                        ? "pointer-events-none opacity-40 bg-muted"
-                        : "hover:bg-muted"
+                        ? "pointer-events-none opacity-40"
+                        : "hover:bg-[#f5f6f5]"
                     }`}
                   >
                     <span>Next</span>
